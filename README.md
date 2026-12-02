@@ -75,6 +75,29 @@ location ID in the CQC API and checked on two levels:
 Distance is measured from the town centre (postcodes.io), with a 0.5 mile tolerance.
 A task succeeds when it has enough valid homes and none invalid. Failures are grouped by reason.
 
+## Eval results
+
+A partial run on 2 December 2026, with `claude-opus-5-5` at medium effort and no
+screenshots sent to the model. Graded against the live CQC API.
+
+| Goal | Success | Valid / required | Field accuracy | Steps | Time |
+|---|---|---|---|---|---|
+| watford-5-good | yes | 5/5 | 100% | 16 | 43s |
+| reading-3-outstanding | yes | 3/3 | 100% | 15 | 48s |
+| leeds-10-good | stopped (API credits ran out) | 9/10 | 100% | 14 | 47s |
+
+- **Graded goals:** 2 of 2 succeeded, with 100% field accuracy.
+- **Per goal:** an average of 15.5 steps and 45 seconds, about 420k input tokens (almost all
+  from the prompt cache) and 2.2k output tokens.
+- **Leeds:** stopped by an API error, not an agent failure. All 9 homes recorded before it
+  stopped are valid.
+- **Not run yet:** `bristol-5-nursing`, `norwich-3-dementia`, `exeter-5-residential`, `york-3-good`,
+  `brighton-5-outstanding-25`, `leicester-10-good`, `luton-3-ri`, `cambridge-5-8mi`,
+  `bath-5-nursing-dementia`.
+
+Outside the goal set, a Wandsworth run ("5 homes within 10 miles rated Good or Outstanding")
+also scored 5/5 with 100% field accuracy, in 15 steps and 41s.
+
 ## Notes on the CQC API
 
 Checked against live responses:
