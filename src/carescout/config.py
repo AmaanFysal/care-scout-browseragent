@@ -33,6 +33,9 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
+        # Re-read .env each time, so a long-running process (the Streamlit app)
+        # picks up keys added after it started.
+        load_dotenv()
         return cls(
             model=os.getenv("CARESCOUT_MODEL", cls.model),
             effort=os.getenv("CARESCOUT_EFFORT", cls.effort),

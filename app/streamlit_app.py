@@ -4,6 +4,7 @@ Start with: uv run streamlit run app/streamlit_app.py
 """
 
 import json
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -47,7 +48,7 @@ def show_step(rec: StepRecord, run_dir: Path, container) -> None:
                 st.image(str(run_dir / rec.screenshot), caption="Page after this action")
 
 
-def show_result(result: RunResult) -> None:
+def show_result(result: RunResult, tab: str) -> None:
     (st.success if result.status == "complete" else st.warning)(f"{result.status}: {result.reason}")
     a, b, c, d = st.columns(4)
     a.metric("Homes found", len(result.homes))
@@ -67,6 +68,7 @@ def show_result(result: RunResult) -> None:
         "Download JSON",
         json.dumps([h.model_dump(mode="json") for h in result.homes], indent=2),
         file_name="carescout_results.json",
+        key=f"download-{tab}-{result.run_dir}",
     )
 
 
@@ -76,7 +78,10 @@ with run_tab:
     max_steps = c1.number_input("Step limit", 5, 150, settings.max_steps)
     screenshots = c2.checkbox("Send screenshots to the model", settings.screenshots_to_model)
     headed = c3.checkbox("Show browser window", not settings.headless)
-    if st.button("Run agent", type="primary", disabled=not goal.strip()):
+    has_key = bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN"))
+    if not has_key:
+        st.error("No Anthropic API key found. Add ANTHROPIC_API_KEY to .env, then rerun the page.")
+    if st.button("Run agent", type="primary", disabled=not (goal.strip() and has_key)):
         settings.max_steps = int(max_steps)
         settings.screenshots_to_model = screenshots
         settings.headless = not headed
@@ -84,7 +89,7 @@ with run_tab:
         agent = Agent(settings, on_step=lambda rec: show_step(rec, agent.run_dir, log))
         with st.spinner("Agent is working..."):
             result = agent.run(goal)
-        show_result(result)
+        show_result(result, "run")
 
 with replay_tab:
     runs = (
@@ -100,7 +105,7 @@ with replay_tab:
         run_dir = st.selectbox("Run", runs, format_func=lambda p: p.name)
         result = RunResult.model_validate_json((run_dir / "result.json").read_text())
         st.write(f"**Goal:** {result.goal}")
-        show_result(result)
+        show_result(result, "replay")
         steps = [
             StepRecord.model_validate_json(line)
             for line in (run_dir / "steps.jsonl").read_text().splitlines()

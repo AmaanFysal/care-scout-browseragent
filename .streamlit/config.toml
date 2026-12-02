@@ -1,2 +1,6 @@
 [browser]
 gatherUsageStats = false
+
+[server]
+# Only reachable from this machine, not from other devices on the network.
+address = "localhost"
