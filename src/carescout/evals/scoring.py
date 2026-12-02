@@ -103,8 +103,10 @@ def score_home(
     fields = {
         "name": _same_name(home.name, truth.name),
         "overall_rating": home.overall_rating == truth.overall_rating,
-        "report_published": home.report_published == truth.report_date,
     }
+    # A goal may not ask for the date, so an empty date is not graded as wrong.
+    if home.report_published is not None:
+        fields["report_published"] = home.report_published == truth.report_date
     if home.distance_miles is not None and distance is not None:
         fields["distance_miles"] = abs(home.distance_miles - distance) <= DISTANCE_TOLERANCE_MILES
 
@@ -160,6 +162,8 @@ def failure_category(result: RunResult, homes: list[HomeScore], required: int) -
             return "stuck in loop"
         if "declined" in reason:
             return "model refusal"
+        if "claude api error" in reason:
+            return "Claude API error"
     bad = [f for h in homes for f in h.failures]
     if bad:
         return f"returned invalid home ({bad[0]})"

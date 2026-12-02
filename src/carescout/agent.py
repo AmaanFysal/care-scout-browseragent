@@ -39,6 +39,9 @@ CONTEXT_MANAGEMENT = {
     ]
 }
 
+# Prefix of RunResult.reason when the Claude API fails (credits, limits, outages).
+API_ERROR_PREFIX = "Claude API error"
+
 # Stop after this many consecutive 403 pages.
 MAX_BLOCKED = 2
 
@@ -108,7 +111,7 @@ class Agent:
                         # The SDK has already retried rate limits and server errors.
                         # Stop here but keep the homes found so far.
                         step -= 1
-                        reason = f"Claude API error: {getattr(e, 'message', e)}"
+                        reason = f"{API_ERROR_PREFIX}: {getattr(e, 'message', e)}"
                         break
                     _add_usage(usage, response.usage)
                     messages.append({"role": "assistant", "content": response.content})

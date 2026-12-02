@@ -5,7 +5,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-from ..agent import Agent
+from ..agent import API_ERROR_PREFIX, Agent
 from ..config import Settings
 from ..models import RunResult
 from .cqc_api import CQCClient
@@ -33,9 +33,16 @@ def run_eval(goal_ids: list[str] | None = None, settings: Settings | None = None
     out.mkdir(parents=True)
 
     scores = []
-    for goal in goals:
+    stopped: str | None = None
+    for i, goal in enumerate(goals):
         print(f"[{goal.id}] {goal.goal}")
         result = Agent(settings).run(goal.goal)
+        if result.reason.startswith(API_ERROR_PREFIX):
+            # Not the agent's failure: stop, and leave this goal out of the scores.
+            not_run = [g.id for g in goals[i:]]
+            stopped = f"{result.reason[:200]}\n\nNot run: {', '.join(not_run)}"
+            print(f"  -> stopped: {result.reason[:200]}")
+            break
         score = grade(goal, result, cqc)
         scores.append({"score": score.model_dump(mode="json"), "run_dir": result.run_dir})
         print(
@@ -44,7 +51,9 @@ def run_eval(goal_ids: list[str] | None = None, settings: Settings | None = None
         )
         (out / "results.json").write_text(json.dumps(scores, indent=2))
 
-    (out / "summary.md").write_text(summarise([TaskScore(**s["score"]) for s in scores]))
+    (out / "summary.md").write_text(
+        summarise([TaskScore(**s["score"]) for s in scores], stopped=stopped)
+    )
     return out
 
 
@@ -55,10 +64,11 @@ def regrade(run_dir: Path, goal_id: str) -> TaskScore:
     return grade(goal, result, CQCClient())
 
 
-def summarise(scores: list[TaskScore]) -> str:
+def summarise(scores: list[TaskScore], stopped: str | None = None) -> str:
+    note = f"\n## Stopped early\n\n{stopped}\n" if stopped else ""
     n = len(scores)
     if n == 0:
-        return "No goals were run.\n"
+        return "No goals were run.\n" + note
     accs = [s.field_accuracy for s in scores if s.field_accuracy is not None]
     failures = Counter(s.failure_reason for s in scores if not s.success)
     lines = [
@@ -91,4 +101,4 @@ def summarise(scores: list[TaskScore]) -> str:
             f"| {s.goal_id} | {'yes' if s.success else 'no'} | {s.valid}/{s.required} | "
             f"{s.returned} | {acc} | {s.steps} | {s.elapsed_s:.0f} | {s.failure_reason or ''} |"
         )
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n" + note

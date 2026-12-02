@@ -168,3 +168,18 @@ def test_later_report_without_rating_change_sets_published_date():
     }
     t = parse_location(raw)
     assert t.overall_rating == "Outstanding" and t.report_date == date(2021, 4, 23)
+
+
+def test_unreported_date_is_not_graded():
+    h = home(1).model_copy(update={"report_published": None})
+    s = score_task(GOAL, run([h]), {"1-1": truth(1)}, WATFORD)
+    assert "report_published" not in s.homes[0].fields and s.field_accuracy == 1.0
+
+
+def test_api_error_is_its_own_failure_and_stops_summary():
+    s = score_task(
+        GOAL, run([], "incomplete", "Claude API error: credit balance too low"), {}, WATFORD
+    )
+    assert s.failure_reason == "Claude API error"
+    md = summarise([s], stopped="credits\n\nNot run: a, b")
+    assert "## Stopped early" in md and "Not run: a, b" in md
