@@ -9,6 +9,10 @@ against the CQC Syndication API, which the agent itself never uses.
 Find 5 care homes within 10 miles of Watford rated Good or Outstanding by CQC.
 ```
 
+![Replay of a live run on the Watford goal: the agent searches, opens profiles, records 5 homes and skips 2](docs/carescout-watford.gif)
+
+A replay of a live run, built from the run's per-step screenshots: 16 steps in 44 seconds.
+
 ## Setup
 
 ```bash
