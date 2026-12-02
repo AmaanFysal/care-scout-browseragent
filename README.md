@@ -75,15 +75,28 @@ location ID in the CQC API and checked on two levels:
 Distance is measured from the town centre (postcodes.io), with a 0.5 mile tolerance.
 A task succeeds when it has enough valid homes and none invalid. Failures are grouped by reason.
 
+## Notes on the CQC API
+
+Checked against live responses:
+- **Auth:** the current API (`api.service.cqc.org.uk`) uses the
+  `Ocp-Apim-Subscription-Key` header. It rejects the old `partnerCode` query parameter
+  with a 400.
+- **Two places for ratings:** homes assessed under CQC's newer single assessment
+  framework have `currentRatings: null`, and their rating is in
+  `assessment[].ratings.asgRatings[]`. The grader takes the newest of the two
+  ([cqc_api.py](src/carescout/evals/cqc_api.py)).
+- **Report date, not inspection date:** profile pages show "Report published", not an
+  inspection date, so the output field is `report_published`. It is graded against the
+  latest of `lastReport.publicationDate` and the assessment's published date. A later
+  report can leave the rating unchanged, so `currentRatings.overall.reportDate` can be
+  older than what the page shows.
+- **Home type:** `gacServiceTypes[].description` holds "Care home service with/without
+  nursing", and `name` holds "Nursing homes" or "Residential homes".
+- **One home, two listings:** a home can appear under two location IDs after a change of
+  provider, with both registered and rated.
+
 ## Known gaps
 
-- **API details unconfirmed:** the CQC API field names and the auth header
-  (`Ocp-Apim-Subscription-Key`) in [cqc_api.py](src/carescout/evals/cqc_api.py) follow the
-  API's documented location resource, but haven't been checked against a live response
-  yet. Responses are cached under `evals/cache/` for inspection.
-- **Report date, not inspection date:** profile pages show "Report published", not an inspection
-  date, so the output field is `report_published`. It is graded against the API's
-  `currentRatings.overall.reportDate`.
 - **robots.txt:** CQC's robots.txt disallows `/search/`, which is where search results live.
   The agent runs one user-directed session at a time, with a 1.5s pause between actions.
 - **Distance centre:** the CQC centre point for distances isn't published, which is why the

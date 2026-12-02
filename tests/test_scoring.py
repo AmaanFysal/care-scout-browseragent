@@ -119,7 +119,9 @@ def test_parse_location():
         "onspdLongitude": -0.4,
         "currentRatings": {"overall": {"rating": "Good", "reportDate": "2023-05-04"}},
         "lastInspection": {"date": "2023-03-01"},
-        "gacServiceTypes": [{"name": "Care home service with nursing"}],
+        "gacServiceTypes": [
+            {"name": "Nursing homes", "description": "Care home service with nursing"}
+        ],
         "specialisms": [{"name": "Dementia"}],
     }
     t = parse_location(raw)
@@ -136,3 +138,33 @@ def test_summary_renders():
     s = score_task(GOAL, run([home(1)]), {"1-1": truth(1)}, WATFORD)
     md = summarise([s])
     assert "Task success rate: 0%" in md and "too few homes returned: 1" in md
+
+
+def test_rating_from_newer_assessment_framework():
+    # Shape seen for Prince Michael of Kent Court: no currentRatings, rating in assessment.
+    raw = {
+        "locationId": "1-1",
+        "currentRatings": None,
+        "lastReport": {"publicationDate": "2018-12-14"},
+        "assessment": [
+            {
+                "assessmentPlanPublishedDateTime": "2025-03-20 13:57:55",
+                "ratings": {
+                    "asgRatings": [{"name": "Care Homes", "rating": "Good", "status": "Current"}]
+                },
+            }
+        ],
+    }
+    t = parse_location(raw)
+    assert t.overall_rating == "Good" and t.report_date == date(2025, 3, 20)
+
+
+def test_later_report_without_rating_change_sets_published_date():
+    # Shape seen for Tremona: rating from 2019, a later 2021 report kept it.
+    raw = {
+        "locationId": "1-2",
+        "currentRatings": {"overall": {"rating": "Outstanding", "reportDate": "2019-03-28"}},
+        "lastReport": {"publicationDate": "2021-04-23"},
+    }
+    t = parse_location(raw)
+    assert t.overall_rating == "Outstanding" and t.report_date == date(2021, 4, 23)
