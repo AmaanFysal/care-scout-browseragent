@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><title>Cookie preferences fixture</title></head>
+<body>
+<div id="onetrust-consent-sdk">
+  <div id="banner">
+    <button onclick="document.getElementById('pc').hidden=false">Set cookie preferences</button>
+    <button onclick="document.body.dataset.result='accepted'">Accept all cookies</button>
+  </div>
+  <div id="pc" hidden>
+    <label><input type="checkbox" checked disabled> Strictly necessary</label>
+    <label><input type="checkbox" id="analytics" checked> Analytics</label>
+    <button onclick="document.body.dataset.result='accepted'">Allow All</button>
+    <button onclick="document.body.dataset.result = document.getElementById('analytics').checked ? 'saved-with-analytics' : 'saved-necessary-only'; document.getElementById('onetrust-consent-sdk').remove()">Save preferences</button>
+  </div>
+</div>
+<main><h1>Find care services</h1></main>
+</body></html>

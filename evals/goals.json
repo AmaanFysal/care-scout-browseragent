@@ -1,0 +1,62 @@
+[
+  {
+    "id": "watford-5-good",
+    "goal": "Find 5 care homes within 10 miles of Watford rated Good or Outstanding by CQC. Return the name, address, overall rating, report published date and profile link.",
+    "spec": {"town": "Watford", "radius_miles": 10, "ratings": ["Good", "Outstanding"], "count": 5}
+  },
+  {
+    "id": "reading-3-outstanding",
+    "goal": "Find 3 care homes rated Outstanding within 15 miles of Reading.",
+    "spec": {"town": "Reading", "radius_miles": 15, "ratings": ["Outstanding"], "count": 3}
+  },
+  {
+    "id": "leeds-10-good",
+    "goal": "List 10 care homes within 5 miles of Leeds that CQC rates Good or Outstanding.",
+    "spec": {"town": "Leeds", "radius_miles": 5, "ratings": ["Good", "Outstanding"], "count": 10}
+  },
+  {
+    "id": "bristol-5-nursing",
+    "goal": "Find 5 nursing homes within 10 miles of Bristol with an overall rating of Good or Outstanding.",
+    "spec": {"town": "Bristol", "radius_miles": 10, "ratings": ["Good", "Outstanding"], "count": 5, "care_home_type": "nursing"}
+  },
+  {
+    "id": "norwich-3-dementia",
+    "goal": "I need 3 care homes near Norwich (within 10 miles) that specialise in dementia care and are rated at least Good.",
+    "spec": {"town": "Norwich", "radius_miles": 10, "ratings": ["Good", "Outstanding"], "count": 3, "specialism": "Dementia"}
+  },
+  {
+    "id": "exeter-5-residential",
+    "goal": "Find 5 residential care homes (not nursing homes) within 20 miles of Exeter rated Good or Outstanding.",
+    "spec": {"town": "Exeter", "radius_miles": 20, "ratings": ["Good", "Outstanding"], "count": 5, "care_home_type": "residential"}
+  },
+  {
+    "id": "york-3-good",
+    "goal": "Find 3 care homes within 5 miles of York rated Good.",
+    "spec": {"town": "York", "radius_miles": 5, "ratings": ["Good"], "count": 3}
+  },
+  {
+    "id": "brighton-5-outstanding-25",
+    "goal": "Find 5 Outstanding care homes within 25 miles of Brighton.",
+    "spec": {"town": "Brighton", "radius_miles": 25, "ratings": ["Outstanding"], "count": 5}
+  },
+  {
+    "id": "leicester-10-good",
+    "goal": "Give me 10 care homes within 10 miles of Leicester rated Good or Outstanding, with their profile links.",
+    "spec": {"town": "Leicester", "radius_miles": 10, "ratings": ["Good", "Outstanding"], "count": 10}
+  },
+  {
+    "id": "luton-3-ri",
+    "goal": "Find 3 care homes within 10 miles of Luton currently rated Requires improvement.",
+    "spec": {"town": "Luton", "radius_miles": 10, "ratings": ["Requires improvement"], "count": 3}
+  },
+  {
+    "id": "cambridge-5-8mi",
+    "goal": "Find 5 care homes within 8 miles of Cambridge rated Good or Outstanding.",
+    "spec": {"town": "Cambridge", "radius_miles": 8, "ratings": ["Good", "Outstanding"], "count": 5}
+  },
+  {
+    "id": "bath-5-nursing-dementia",
+    "goal": "Find 5 nursing homes within 15 miles of Bath that offer dementia care and are rated Good or Outstanding.",
+    "spec": {"town": "Bath", "radius_miles": 15, "ratings": ["Good", "Outstanding"], "count": 5, "care_home_type": "nursing", "specialism": "Dementia"}
+  }
+]
