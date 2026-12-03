@@ -1,5 +1,7 @@
 # CareScout
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24784894.svg)](https://doi.org/10.5281/zenodo.24784894)
+
 A goal-driven browser agent. Given a goal in plain English, it uses the CQC
 "Find care services" website to search, filter and open profiles until it has
 found the care homes asked for. It returns structured JSON. Answers are graded
