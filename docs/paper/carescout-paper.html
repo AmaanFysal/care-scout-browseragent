@@ -46,7 +46,7 @@
 </head>
 <body>
 
-<div class="journal"><span>AI Engineering Portfolio, Project 03</span><span>December 2026</span></div>
+<div class="journal"><span></span><span>December 2026</span></div>
 
 <h1 class="title">CareScout: A Goal-Driven Browser Agent for Finding Rated Care Homes on the CQC Register</h1>
 <p class="authors">Amaan Fysal</p>
@@ -238,7 +238,7 @@ Page text: We found 342 results for 'Care homes' in 'Watford' ...</pre>
 <p>Table 3 shows the results. All 12 goals succeeded, and every home returned, 62 in all, met its goal's criteria. Of 238 field checks, 231 passed (97%): every name, rating and report date was correct. The 7 failures are all distances, in Bristol and Cambridge, and Section 5.4 shows they come from the grader's reference point, not from the agent. A goal took 18.4 steps (12 to 27) and 56 seconds (39 to 86) on average. The goals asking for 10 homes or for nursing homes took the most steps (22 to 27).</p>
 
 <div class="tw">
-<p class="tcap"><b>Table 3.</b> Results on the 12-goal set, one run per goal (count, rating and radius in each goal)</p>
+<p class="tcap"><b>Table 3.</b> Results on the 12-goal set, one run per goal (count, rating and radius in each goal; totals are computed from unrounded values)</p>
 <table>
 <thead><tr><th>Goal</th><th>Success</th><th>Valid / required</th><th>Field accuracy</th><th>Steps</th><th>Time</th><th>Cost (US$)</th></tr></thead>
 <tbody>
@@ -260,7 +260,7 @@ Page text: We found 342 results for 'Care homes' in 'Watford' ...</pre>
 </div>
 
 <h3>5.2 A Run in Detail</h3>
-<p>Fig. 3 shows two pages saved by the Watford run. The agent chose "Care homes", typed "Watford" and searched (steps 1 to 3), which gave 342 results sorted by distance. It then opened profiles in order and recorded each home. It skipped two homes straight from the results list because they were rated Requires improvement (steps 10 and 11), and finished after 16 steps (Fig. 4). Table 4 lists the answer.</p>
+<p>Fig. 3 shows two pages saved by the Watford run. The agent chose "Care homes", typed "Watford" and searched (steps 1 to 3), which gave 342 results sorted by distance. It then opened profiles in order and recorded each home. It skipped two homes straight from the results list because they were rated Requires improvement (steps 10 and 11), and finished after 16 steps (Fig. 4). Table 4 lists the answer. A separate Watford run made earlier the same day, outside the eval, took the same 16 actions in the same order and returned the same five homes and the same two skips.</p>
 
 <figure class="wide">
 <img src="../images/screens-watford.jpg" style="width:150mm" alt="Search results and a profile page from the Watford run.">
@@ -297,7 +297,7 @@ Page text: We found 342 results for 'Care homes' in 'Watford' ...</pre>
 <h2>6. Discussion</h2>
 <p>A text-only page and a small set of strict tools were enough on this site. The numbered references meant the model never had to write a selector, and validating every <i>extract</i> meant a malformed record could not reach the answer. Grading each home against an independent register separates two kinds of error that a final-answer check would merge: choosing a home that does not qualify, and misreporting one that does.</p>
 <p>The grader needed more work than the agent. Each mismatch looked like an agent mistake until the API response was read: a missing rating that sat in the newer assessment field, a "wrong" date that was the latest report rather than the rating's, or a rating that differed only in capitalisation. The distance check shows the limit of grading against a second source: when the reference point is unknown, a consistency test on the agent's own numbers separates misreading from a different origin. An automated grader is only as good as its reading of the source data, and its errors have to be checked as carefully as the agent's.</p>
-<p><i>Limitations.</i> Each goal ran once, so variance between runs is unmeasured, and 12 goals is a small set. All goals are in England, on one website, so the results say nothing about other sites. Distance grading depends on a town-centre approximation, and the grader's fixes were made after seeing the runs they were applied to. CQC's robots.txt disallows the /search/ path where results are listed; the agent runs single, user-directed sessions with a pause between actions, which limits any larger-scale use.</p>
+<p><i>Limitations.</i> Each goal in the set ran once; apart from one repeated Watford run, variance between runs is unmeasured, and 12 goals is a small set. All goals are in England, on one website, so the results say nothing about other sites. Distance grading depends on a town-centre approximation, and the grader's fixes were made after seeing the runs they were applied to. CQC's robots.txt disallows the /search/ path where results are listed; the agent runs single, user-directed sessions with a pause between actions, which limits any larger-scale use.</p>
 
 <h2>7. Conclusion</h2>
 <p>CareScout turns a plain-English care home request into a validated, structured list by using the public CQC website as a person would, and saves every step for replay. On a 12-goal set it completed every goal and returned only valid homes, with every name, rating and report date correct, in about 18 steps, 56 seconds and US$0.70 per goal. Grading each home against the CQC API, rather than a fixed answer key, suits open-ended search goals and exposed several properties of the CQC data. Future work is to repeat each goal to measure variance, grow the goal set, and compare a cheaper model.</p>

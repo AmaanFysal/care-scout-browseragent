@@ -13,6 +13,9 @@ Find 5 care homes within 10 miles of Watford rated Good or Outstanding by CQC.
 
 A replay of a live run, built from the run's per-step screenshots: 16 steps in 44 seconds.
 
+**Paper:** [CareScout: A Goal-Driven Browser Agent for Finding Rated Care Homes on the CQC Register](https://doi.org/10.5281/zenodo.24784894)
+(Zenodo preprint, DOI 10.5281/zenodo.24784894). Source in [docs/paper](docs/paper).
+
 ## Setup
 
 ```bash
