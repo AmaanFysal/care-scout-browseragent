@@ -170,6 +170,29 @@ def test_later_report_without_rating_change_sets_published_date():
     assert t.overall_rating == "Outstanding" and t.report_date == date(2021, 4, 23)
 
 
+def test_assessment_rating_capitalisation_is_normalised():
+    # Shape seen for Moorland Gardens: the newer framework writes "Requires Improvement".
+    raw = {
+        "locationId": "1-3",
+        "currentRatings": None,
+        "assessment": [
+            {
+                "assessmentPlanPublishedDateTime": "2026-05-18 09:04:28",
+                "ratings": {
+                    "asgRatings": [
+                        {
+                            "name": "Care Homes",
+                            "rating": "Requires Improvement",
+                            "status": "Current",
+                        }
+                    ]
+                },
+            }
+        ],
+    }
+    assert parse_location(raw).overall_rating == "Requires improvement"
+
+
 def test_unreported_date_is_not_graded():
     h = home(1).model_copy(update={"report_published": None})
     s = score_task(GOAL, run([h]), {"1-1": truth(1)}, WATFORD)

@@ -116,7 +116,12 @@ def current_rating(raw: dict) -> tuple[str | None, date | None]:
     published += [d for d in (last_report, *(c[0] for c in candidates)) if d]
 
     rating = max(candidates)[1] if candidates else overall.get("rating")
-    return rating, max(published) if published else None
+    return _rating(rating), max(published) if published else None
+
+
+def _rating(value: str | None) -> str | None:
+    """The two frameworks capitalise differently ("Requires Improvement"); use the site's form."""
+    return value[:1].upper() + value[1:].lower() if value else None
 
 
 def _date(value: str | None) -> date | None:

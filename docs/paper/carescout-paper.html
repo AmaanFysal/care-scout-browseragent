@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CareScout paper</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 18mm 17mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+  body { font-family: "Times New Roman", Times, serif; font-size: 10pt; line-height: 1.28; }
+  .journal { font-size: 8.5pt; font-style: italic; border-bottom: 0.6pt solid #000; padding-bottom: 1.5mm; display: flex; justify-content: space-between; }
+  h1.title { font-size: 17pt; font-weight: bold; text-align: center; margin: 7mm 6mm 3mm; line-height: 1.2; }
+  .authors { text-align: center; font-size: 11pt; font-weight: bold; margin: 0; }
+  .affil { text-align: center; font-size: 9.5pt; font-style: italic; margin: 1mm 0 5mm; }
+  .abstract { font-size: 9.5pt; text-align: justify; margin: 0 4mm; }
+  .abstract b { font-style: italic; }
+  .keywords { font-size: 9.5pt; margin: 2mm 4mm 4mm; }
+  hr.rule { border: 0; border-top: 0.6pt solid #000; margin: 0 0 4mm; }
+  .cols { column-count: 2; column-gap: 6mm; text-align: justify; hyphens: auto; }
+  .cols p { margin: 0 0 2mm; text-indent: 4mm; }
+  .cols p.ni { text-indent: 0; }
+  h2 { font-size: 10pt; font-weight: bold; text-transform: uppercase; margin: 4mm 0 1.8mm; break-after: avoid; }
+  h3 { font-size: 10pt; font-weight: bold; font-style: italic; margin: 3mm 0 1.4mm; break-after: avoid; }
+  ul { margin: 0 0 2mm; padding-left: 5mm; }
+  li { margin-bottom: 0.8mm; }
+  code { font-family: "Courier New", monospace; font-size: 8.8pt; }
+  figure { margin: 2mm 0 3.5mm; break-inside: avoid; text-align: center; }
+  figure.wide { column-span: all; margin: 3mm 0 4mm; }
+  figcaption { font-size: 8.8pt; text-align: justify; margin-top: 1.5mm; text-indent: 0; }
+  figcaption b { font-weight: bold; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figure img { display: block; margin: 0 auto; border: 0.5pt solid #999; }
+  .tcap { font-size: 8.8pt; text-align: center; margin: 2.5mm 0 1.2mm; break-after: avoid; text-indent: 0; }
+  .tcap b { font-weight: bold; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.4pt; line-height: 1.2; margin-bottom: 3mm; break-inside: avoid; text-align: left; }
+  th, td { padding: 0.9mm 1.2mm; vertical-align: top; }
+  thead th { border-top: 0.8pt solid #000; border-bottom: 0.5pt solid #000; font-weight: bold; }
+  tbody tr:last-child td { border-bottom: 0.8pt solid #000; }
+  .tw { column-span: all; break-inside: avoid; }
+  .refs { font-size: 8.6pt; text-align: left; }
+  .refs ol { padding-left: 5mm; margin: 0; }
+  .refs li { margin-bottom: 1mm; }
+  .eq { hyphens: none; text-align: center; font-style: italic; margin: 1.5mm 0 2mm; text-indent: 0; }
+  pre.obs { font-family: "Courier New", monospace; font-size: 7.6pt; line-height: 1.25; text-align: left; margin: 1mm 0 2.5mm; padding: 1.5mm 2mm; border: 0.5pt solid #999; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+
+<div class="journal"><span>AI Engineering Portfolio, Project 03</span><span>December 2026</span></div>
+
+<h1 class="title">CareScout: A Goal-Driven Browser Agent for Finding Rated Care Homes on the CQC Register</h1>
+<p class="authors">Amaan Fysal</p>
+<p class="affil">Independent researcher, United Kingdom</p>
+
+<div class="abstract"><b>Abstract</b> - Finding a suitable care home in England usually means searching the Care Quality Commission (CQC) website by town and radius, then opening profiles one at a time to confirm each rating. This paper describes CareScout, a browser agent that does this from one plain-English goal, such as "Find 5 care homes within 10 miles of Watford rated Good or Outstanding". The agent drives a real Chromium browser through Playwright. Claude Opus 5.5 controls it one strict tool call at a time in an observe, think, act and check loop. Pages are given to the model as text with numbered references to interactive elements, and every home is validated with Pydantic before it is recorded. Guardrails cover cookie consent, leaving the site, repeated actions, access denials and the step limit. Answers are graded afterwards against the CQC Syndication API, which the agent never sees, for each home and each reported field. On a set of 12 goals covering ratings, radii, home types and specialisms, the agent completed all 12, and all 62 homes it returned met their goal. Every name, rating and report date was correct; 7 of 62 distances fell outside tolerance because CQC measures from a different point than the grader's town centre. A goal took 18.4 steps, 56 seconds and US$0.70 on average. Grading also exposed properties of the CQC data that any automated grader has to handle, including a second location for ratings under the single assessment framework.</div>
+<p class="keywords"><b><i>Keywords</i></b> - browser agents, LLM agents, tool use, web automation, Playwright, Care Quality Commission, evaluation, structured extraction</p>
+<hr class="rule">
+
+<div class="cols">
+
+<h2>1. Introduction</h2>
+<p>The Care Quality Commission (CQC) regulates health and adult social care in England and publishes a rating for every registered location: Outstanding, Good, Requires improvement or Inadequate. Its "Find care services" website lets anyone search for care homes near a town [1]. A family asking "which Good or Outstanding homes are within 10 miles of Watford?" still has to run the search, read the result cards, open each profile to confirm the rating and the date of the latest report, and keep track of which homes qualify. The task is repetitive and rule-bound, and it can be stated in one sentence.</p>
+<p>LLMs can now operate tools through structured calls, and browser agents can complete multi-step tasks on real websites. A goal such as "any five Good homes within ten miles", however, has many correct answers, so it cannot be graded against one fixed list. A result that looks right can also be wrong in ways a reader would not notice: a rating from a previous provider, a home outside the radius or a misread date.</p>
+<p>This work asks two questions. First, can a small, single-model agent with a text-only view of the page complete these searches reliably on the live CQC site? Second, can its answers be graded home by home against an independent source, without a fixed answer key? The contributions are a working open-source agent [2], an evaluation method based on the CQC Syndication API, and a record of the data issues that the grading exposed.</p>
+
+<h2>2. Related Work</h2>
+<p>ReAct [3] showed that interleaving reasoning with actions improves LLM performance on interactive tasks, and Reflexion [4] adds self-critique between attempts. CareScout follows the ReAct pattern but uses the model's own adaptive thinking instead of a reasoning field, and keeps only a summary of it for replay. Web agent benchmarks include World of Bits [5], WebShop [6], Mind2Web [7] and WebArena [8], which checks the final state of self-hosted sites rather than an action trace. WebVoyager [9] runs multimodal agents on live websites. CareScout takes two ideas from this work: grade outcomes, not traces, and run on the live site. Toolformer [10] showed that models can learn when to call tools; current APIs expose this as typed function calling with strict schemas [11]. Agents that read web pages are open to indirect prompt injection [12], which shapes the guardrails in Section 3.4.</p>
+
+<h2>3. System Design</h2>
+<h3>3.1 Overview</h3>
+<p>Fig. 1 shows the system. During a run the agent sees only the goal and the CQC website. Each run saves its steps, a screenshot per step and a result file. Grading happens afterwards and is the only part that uses the CQC API.</p>
+<p>The model is Claude Opus 5.5 with adaptive thinking at medium effort, called directly through the Messages API. Parallel tool calls are disabled, so every model turn yields exactly one action, which is carried out in headless Chromium through Playwright [13]. Prompt caching is on, and the API's context editing clears old tool results once the conversation passes 60,000 input tokens, keeping the six most recent. A run ends when the model calls <i>done</i> or a guardrail stops it.</p>
+
+<figure class="wide">
+<svg viewBox="0 0 760 250" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif" font-size="11">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker>
+  </defs>
+  <path d="M566,22 L566,236" stroke="#777" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="283" y="12" text-anchor="middle" font-size="9.5" fill="#444">agent run: the goal and the live website only</text>
+  <text x="663" y="12" text-anchor="middle" font-size="9.5" fill="#444">grading, after the run</text>
+  <g stroke="#222" stroke-width="1" fill="#fff">
+    <rect x="8" y="98" width="72" height="40" rx="4"/>
+    <rect x="104" y="86" width="122" height="64" rx="4" fill="#e8eef8"/>
+    <rect x="266" y="30" width="134" height="44" rx="4" fill="#e8eef8"/>
+    <rect x="266" y="96" width="134" height="44" rx="4" fill="#f2f2f2"/>
+    <rect x="266" y="162" width="134" height="44" rx="4"/>
+    <rect x="432" y="162" width="114" height="44" rx="4"/>
+    <rect x="586" y="96" width="86" height="44" rx="4" fill="#e8eef8"/>
+    <rect x="684" y="96" width="70" height="44" rx="4"/>
+    <rect x="586" y="178" width="86" height="40" rx="4" fill="#f2f2f2"/>
+    <rect x="684" y="178" width="70" height="40" rx="4" fill="#f2f2f2"/>
+  </g>
+  <g text-anchor="middle" fill="#000">
+    <text x="44" y="115" font-weight="bold">Goal</text>
+    <text x="44" y="129" font-size="9.5">plain English</text>
+    <text x="165" y="108" font-weight="bold">Agent loop</text>
+    <text x="165" y="123" font-size="9.5">observe, think, act, check</text>
+    <text x="165" y="138" font-size="9.5">guardrails</text>
+    <text x="333" y="49" font-weight="bold">Claude Opus 5.5</text>
+    <text x="333" y="64" font-size="9.5">one strict tool call per turn</text>
+    <text x="333" y="115" font-weight="bold">Run record</text>
+    <text x="333" y="130" font-size="9.5">steps, screenshots, result</text>
+    <text x="333" y="181" font-weight="bold">Playwright</text>
+    <text x="333" y="196" font-size="9.5">headless Chromium</text>
+    <text x="489" y="181" font-weight="bold">cqc.org.uk</text>
+    <text x="489" y="196" font-size="9.5">Find care services</text>
+    <text x="629" y="115" font-weight="bold">Grader</text>
+    <text x="629" y="130" font-size="9.5">per home, per field</text>
+    <text x="719" y="115" font-weight="bold">Goal spec</text>
+    <text x="719" y="130" font-size="9.5">12 goals</text>
+    <text x="629" y="195" font-weight="bold">CQC API</text>
+    <text x="629" y="209" font-size="9.5">ground truth</text>
+    <text x="719" y="195" font-weight="bold">postcodes.io</text>
+    <text x="719" y="209" font-size="9.5">town centres</text>
+    <text x="283" y="240" font-size="9.5" fill="#444">allowed hosts: CQC only; 1.5 s pause between actions</text>
+  </g>
+  <g stroke="#222" stroke-width="1" fill="none" marker-end="url(#a)">
+    <path d="M80,118 L102,118"/>
+    <path d="M226,100 L264,58" marker-start="url(#a)"/>
+    <path d="M226,118 L264,118"/>
+    <path d="M226,136 L264,178" marker-start="url(#a)"/>
+    <path d="M400,184 L430,184" marker-start="url(#a)"/>
+    <path d="M400,118 L584,118"/>
+    <path d="M684,118 L674,118"/>
+    <path d="M629,140 L629,176" marker-start="url(#a)"/>
+    <path d="M660,140 L705,176" marker-start="url(#a)"/>
+  </g>
+  <g font-size="9" fill="#444" text-anchor="middle">
+    <text x="228" y="72">tool call</text>
+    <text x="228" y="170">action,</text>
+    <text x="228" y="181">observation</text>
+    <text x="490" y="112">result.json</text>
+  </g>
+</svg>
+<figcaption><b>Fig. 1.</b> Architecture of CareScout. The agent loop exchanges tool calls with Claude and actions with a Playwright browser restricted to CQC hosts, and saves a record of every step. After the run, the grader checks each returned home against the CQC Syndication API, with town centres from postcodes.io. The agent never sees the right side.</figcaption>
+</figure>
+
+<h3>3.2 Observation</h3>
+<p>The observation is text. A script injected into the page gives every visible interactive element a numbered reference and records its role, accessible name, placeholder, link target, select options and checked state. Elements in the main content come first, and visually hidden checkboxes are exposed through their labels. The model receives the URL, any notices, a scratchpad of homes already recorded and skipped, up to 150 elements and up to 12,000 characters of page text:</p>
+<pre class="obs">URL: https://www.cqc.org.uk/search/all?...
+Recorded (1): Rosslyn Residential Care
+Elements:
+ [30] select "Type" options=[All services, Care homes, ...]
+ [41] link "Silversprings" -> /location/1-226671170
+Page text: We found 342 results for 'Care homes' in 'Watford' ...</pre>
+<p>The model acts on these numbers rather than CSS selectors. A screenshot is saved at every step for replay but is sent to the model only on request. All results in this paper come from text alone.</p>
+
+<h3>3.3 Actions</h3>
+<p>The model has nine tools (Table 1), all with strict schemas, so arguments always match. The <i>extract</i> arguments are checked again by a Pydantic model, which normalises the profile link and rejects any link that is not a CQC location page. The final answer is built from these validated records, never from free text.</p>
+
+<figure>
+<svg viewBox="0 0 330 300" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif" font-size="10.5">
+  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker>
+  <marker id="br" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b33"/></marker>
+  <marker id="bg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#777"/></marker></defs>
+  <g stroke="#222" stroke-width="1" fill="#fff">
+    <rect x="40" y="4" width="142" height="44" rx="4"/>
+    <rect x="40" y="70" width="142" height="40" rx="4" fill="#e8eef8"/>
+    <rect x="40" y="132" width="142" height="40" rx="4"/>
+    <rect x="40" y="194" width="142" height="44" rx="4" fill="#e8eef8"/>
+    <rect x="206" y="132" width="118" height="40" rx="4" fill="#f2f2f2"/>
+    <rect x="206" y="194" width="118" height="44" rx="4" fill="#f2f2f2"/>
+    <rect x="40" y="260" width="284" height="36" rx="4"/>
+  </g>
+  <g text-anchor="middle" fill="#000">
+    <text x="111" y="22" font-weight="bold">Observe</text>
+    <text x="111" y="37" font-size="9">cookies, numbered refs, text</text>
+    <text x="111" y="87" font-weight="bold">Claude Opus 5.5</text>
+    <text x="111" y="101" font-size="9">adaptive thinking</text>
+    <text x="111" y="149" font-weight="bold">One tool call</text>
+    <text x="111" y="163" font-size="9">strict schema</text>
+    <text x="111" y="212" font-weight="bold">Check (code)</text>
+    <text x="111" y="227" font-size="9">Pydantic, host, loop, 403</text>
+    <text x="265" y="149" font-size="9.5">Playwright browser</text>
+    <text x="265" y="163" font-size="9">cqc.org.uk only</text>
+    <text x="265" y="212" font-size="9.5">Scratchpad</text>
+    <text x="265" y="227" font-size="9">recorded, skipped</text>
+    <text x="182" y="275" font-size="9.5">stop: done, 60 steps, 5 repeats, 2 x 403,</text>
+    <text x="182" y="288" font-size="9.5">or model API error (partial results kept)</text>
+  </g>
+  <g stroke="#222" stroke-width="1" fill="none" marker-end="url(#b)">
+    <path d="M111,48 L111,68"/>
+    <path d="M111,110 L111,130"/>
+    <path d="M111,172 L111,192"/>
+    <path d="M182,152 L204,152"/>
+    <path d="M182,216 L204,216"/>
+    <path d="M111,238 L111,258"/>
+  </g>
+  <g stroke="#777" stroke-width="1" fill="none" stroke-dasharray="4 3" marker-end="url(#bg)">
+    <path d="M265,132 L265,26 L184,26"/>
+  </g>
+  <path d="M40,216 L14,216 L14,26 L38,26" stroke="#b33" stroke-width="1" fill="none" marker-end="url(#br)"/>
+  <text x="10" y="121" font-size="9" fill="#b33" transform="rotate(-90 10 121)" text-anchor="middle">next step</text>
+  <text x="270" y="80" font-size="9" fill="#444">page state</text>
+</svg>
+<figcaption><b>Fig. 2.</b> One step of the agent loop. The model sees the page as text, makes one tool call, and code checks the outcome. The result and a fresh observation go back to the model (red), or the run stops.</figcaption>
+</figure>
+
+<p class="tcap"><b>Table 1.</b> Actions available to the model</p>
+<table>
+<thead><tr><th>Tool</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td>navigate</td><td>Open a URL (CQC hosts only)</td></tr>
+<tr><td>click, type, select</td><td>Act on a numbered element</td></tr>
+<tr><td>scroll, back</td><td>Scroll the page; browser back</td></tr>
+<tr><td>extract</td><td>Record a home: name, address, rating, report date, distance, profile link</td></tr>
+<tr><td>skip</td><td>Log a candidate that was ruled out, with the reason</td></tr>
+<tr><td>done</td><td>End the run with a status and reason</td></tr>
+</tbody>
+</table>
+
+<h3>3.4 Guardrails</h3>
+<p>Each step ends with a check (Fig. 2), and the guardrails are plain code, so they hold whatever the model does (Table 2). Cookie banners are dismissed during observation by rejecting, or by opening preferences, unticking optional categories and saving; the agent never accepts optional cookies. Navigation outside CQC hosts is blocked and the browser goes back, which limits what a hostile page could make the agent do.</p>
+
+
+<p class="tcap"><b>Table 2.</b> Guardrails</p>
+<table>
+<thead><tr><th>Situation</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td>Cookie banner</td><td>Rejected, or optional cookies turned off and saved</td></tr>
+<tr><td>Element not found</td><td>Error returned with a fresh observation</td></tr>
+<tr><td>Repeated action</td><td>Same action on same page: warning at 3, stop at 5</td></tr>
+<tr><td>Leaving cqc.org.uk</td><td>Blocked; browser goes back</td></tr>
+<tr><td>HTTP 403 page</td><td>Two in a row end the run as blocked</td></tr>
+<tr><td>Step limit (60)</td><td>Homes found so far returned, marked incomplete</td></tr>
+<tr><td>Model API error</td><td>Run stops; homes found so far returned, marked incomplete</td></tr>
+</tbody>
+</table>
+
+<h2>4. Evaluation Method</h2>
+<p>The goal set has 12 goals in different English towns. Each has a machine-readable specification (town, radius, allowed ratings, count, and optionally home type and specialism) that only the grader reads. The goals vary in count (3 to 10), radius (5 to 25 miles), rating (including Requires improvement), home type and specialism, and are phrased in different styles.</p>
+<p>Each returned home is looked up by its CQC location ID in the Syndication API [14]. The town centre comes from postcodes.io and distance is measured with the haversine formula, with a 0.5 mile tolerance because the CQC site does not publish the point it measures from. Grading has two levels. <i>Criteria</i> ask whether the home satisfies the goal: it exists, is registered, is a care home, has an allowed rating, is within the radius and, where asked, has the right home type and specialism. <i>Fields</i> ask whether the agent reported it correctly: name, rating, report date (only if reported) and distance. A task succeeds when it has at least the required number of valid homes and no invalid ones. Failed tasks get a short reason (step limit, blocked, loop, refusal, API error, invalid home or too few homes) so they can be grouped.</p>
+<p>Runs used Claude Opus 5.5, headless Chromium and Python 3.13 on 2 and 3 December 2026, one run per goal, against the live site and API. The test suite has 28 tests, using fixture pages for the browser, a scripted fake model for the loop and parser tests built from real API response shapes.</p>
+
+<h2>5. Results</h2>
+<h3>5.1 Task Outcomes</h3>
+<p>Table 3 shows the results. All 12 goals succeeded, and every home returned, 62 in all, met its goal's criteria. Of 238 field checks, 231 passed (97%): every name, rating and report date was correct. The 7 failures are all distances, in Bristol and Cambridge, and Section 5.4 shows they come from the grader's reference point, not from the agent. A goal took 18.4 steps (12 to 27) and 56 seconds (39 to 86) on average. The goals asking for 10 homes or for nursing homes took the most steps (22 to 27).</p>
+
+<div class="tw">
+<p class="tcap"><b>Table 3.</b> Results on the 12-goal set, one run per goal (count, rating and radius in each goal)</p>
+<table>
+<thead><tr><th>Goal</th><th>Success</th><th>Valid / required</th><th>Field accuracy</th><th>Steps</th><th>Time</th><th>Cost (US$)</th></tr></thead>
+<tbody>
+<tr><td>Watford: 5, Good or Outstanding, 10 mi</td><td>yes</td><td>5/5</td><td>100%</td><td>16</td><td>43 s</td><td>0.41</td></tr>
+<tr><td>Reading: 3, Outstanding, 15 mi</td><td>yes</td><td>3/3</td><td>100%</td><td>15</td><td>48 s</td><td>0.40</td></tr>
+<tr><td>Leeds: 10, Good or Outstanding, 5 mi</td><td>yes</td><td>10/10</td><td>100%</td><td>27</td><td>86 s</td><td>1.00</td></tr>
+<tr><td>Bristol: 5 nursing, Good or Outstanding, 10 mi</td><td>yes</td><td>5/5</td><td>85%</td><td>22</td><td>72 s</td><td>0.73</td></tr>
+<tr><td>Norwich: 3 dementia, Good or better, 10 mi</td><td>yes</td><td>3/3</td><td>100%</td><td>16</td><td>52 s</td><td>0.55</td></tr>
+<tr><td>Exeter: 5 residential, Good or Outstanding, 20 mi</td><td>yes</td><td>5/5</td><td>100%</td><td>17</td><td>53 s</td><td>0.56</td></tr>
+<tr><td>York: 3, Good, 5 mi</td><td>yes</td><td>3/3</td><td>100%</td><td>12</td><td>39 s</td><td>0.31</td></tr>
+<tr><td>Brighton: 5, Outstanding, 25 mi</td><td>yes</td><td>5/5</td><td>100%</td><td>16</td><td>48 s</td><td>0.42</td></tr>
+<tr><td>Leicester: 10, Good or Outstanding, 10 mi</td><td>yes</td><td>10/10</td><td>100%</td><td>22</td><td>59 s</td><td>1.82</td></tr>
+<tr><td>Luton: 3, Requires improvement, 10 mi</td><td>yes</td><td>3/3</td><td>100%</td><td>19</td><td>47 s</td><td>0.93</td></tr>
+<tr><td>Cambridge: 5, Good or Outstanding, 8 mi</td><td>yes</td><td>5/5</td><td>80%</td><td>16</td><td>50 s</td><td>0.44</td></tr>
+<tr><td>Bath: 5 nursing with dementia care, Good or Outstanding, 15 mi</td><td>yes</td><td>5/5</td><td>100%</td><td>23</td><td>80 s</td><td>0.80</td></tr>
+<tr><td><b>All 12 goals</b></td><td><b>12/12</b></td><td><b>62/62</b></td><td><b>97%</b></td><td><b>18.4</b></td><td><b>56 s</b></td><td><b>8.36</b></td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>5.2 A Run in Detail</h3>
+<p>Fig. 3 shows two pages saved by the Watford run. The agent chose "Care homes", typed "Watford" and searched (steps 1 to 3), which gave 342 results sorted by distance. It then opened profiles in order and recorded each home. It skipped two homes straight from the results list because they were rated Requires improvement (steps 10 and 11), and finished after 16 steps (Fig. 4). Table 4 lists the answer.</p>
+
+<figure class="wide">
+<img src="../images/screens-watford.jpg" style="width:150mm" alt="Search results and a profile page from the Watford run.">
+<figcaption><b>Fig. 3.</b> Screenshots saved by the Watford run: the search results after step 3 (left) and the first profile opened at step 4 (right), with the overall rating and report date the agent recorded.</figcaption>
+</figure>
+
+<figure>
+<img src="../images/trace-watford.png" style="width:84mm; border:0" alt="Step trace of the Watford run.">
+<figcaption><b>Fig. 4.</b> Step trace of the Watford run. Top: the action at each step. Bottom: prompt tokens read from the cache per call (bars; step 1 writes the cache) and time per step (line).</figcaption>
+</figure>
+
+<p class="tcap"><b>Table 4.</b> Homes returned for Watford, all valid, all fields correct</p>
+<table>
+<thead><tr><th>Home</th><th>Rating</th><th>Report</th><th>Miles</th></tr></thead>
+<tbody>
+<tr><td>Rosslyn Residential Care</td><td>Good</td><td>22 Feb 2019</td><td>0.3</td></tr>
+<tr><td>Silversprings</td><td>Good</td><td>4 May 2019</td><td>0.3</td></tr>
+<tr><td>Tremona Care Home</td><td>Outstanding</td><td>23 Apr 2021</td><td>0.4</td></tr>
+<tr><td>Prince Michael of Kent Court</td><td>Good</td><td>20 Mar 2025</td><td>0.5</td></tr>
+<tr><td>Amberside</td><td>Good</td><td>6 Nov 2019</td><td>0.6</td></tr>
+</tbody>
+</table>
+
+<h3>5.3 Edge Cases</h3>
+<p>The agent logged 33 skips across the set, each with a reason, which shows it applying the goal rather than copying the search results. Homes not yet rated were passed over in five goals. In the Luton goal, which asked for homes rated Requires improvement, it skipped seven homes rated Good before finding three that qualified. For home types it used the site's own filters: in the Bath goal it applied the nursing home filter to the results before opening any profile, then confirmed dementia care on each profile. In the Reading run it passed over a home whose Outstanding rating belonged to a previous provider. In an additional Wandsworth run outside the set, it noticed that one home appeared twice, under two location IDs after a change of provider, and recorded it once. No run needed a screenshot, triggered a loop warning or produced a record that failed validation.</p>
+
+<h3>5.4 The CQC Data</h3>
+<p>Every rating and date mismatch seen, during development and in the full run, was a grader bug, not an agent error. Fixing them needed five facts about the API, each checked against live responses. First, the current API uses the <code>Ocp-Apim-Subscription-Key</code> header and rejects the older <code>partnerCode</code> parameter with HTTP 400. Second, homes assessed under the single assessment framework have <code>currentRatings: null</code>, and their rating is in <code>assessment[].ratings.asgRatings[]</code>; the grader takes the newer of the two. Third, profile pages show the date of the latest report, and a later report can keep an older rating, so the rating's own date can be earlier than the page's. Fourth, nursing and residential homes are told apart by the service type description "Care home service with/without nursing". Fifth, the two frameworks capitalise ratings differently: the newer one writes "Requires Improvement". Before this was normalised, the grader marked two correct Luton homes as invalid.</p>
+<p>The distance failures have a different cause. The CQC site does not publish the point it measures from, so the grader uses the postcodes.io town centre. Fitting a single centre point to the agent's reported distances in Leeds, Leicester, Bristol and Cambridge gives a fit within 0.05 miles in every town, so the agent read the distances consistently. That point is 0.07 to 0.84 miles from the postcodes.io centre, and in Bristol (0.59 miles) and Cambridge (0.84 miles) the gap is larger than the grader's 0.5 mile tolerance.</p>
+
+<h3>5.5 Cost</h3>
+<p>A goal used about 514,000 input tokens and 2,700 output tokens on average, with almost all input served from the prompt cache. The cached prompt grows by about 3,000 tokens per step as observations build up (Fig. 4). At list prices the set cost US$8.36, or US$0.70 per goal (US$0.31 to 1.82). Most of the cost is writing the growing conversation to the cache, so it rises with the number of steps: the two 10-home goals were the most expensive.</p>
+
+<h2>6. Discussion</h2>
+<p>A text-only page and a small set of strict tools were enough on this site. The numbered references meant the model never had to write a selector, and validating every <i>extract</i> meant a malformed record could not reach the answer. Grading each home against an independent register separates two kinds of error that a final-answer check would merge: choosing a home that does not qualify, and misreporting one that does.</p>
+<p>The grader needed more work than the agent. Each mismatch looked like an agent mistake until the API response was read: a missing rating that sat in the newer assessment field, a "wrong" date that was the latest report rather than the rating's, or a rating that differed only in capitalisation. The distance check shows the limit of grading against a second source: when the reference point is unknown, a consistency test on the agent's own numbers separates misreading from a different origin. An automated grader is only as good as its reading of the source data, and its errors have to be checked as carefully as the agent's.</p>
+<p><i>Limitations.</i> Each goal ran once, so variance between runs is unmeasured, and 12 goals is a small set. All goals are in England, on one website, so the results say nothing about other sites. Distance grading depends on a town-centre approximation, and the grader's fixes were made after seeing the runs they were applied to. CQC's robots.txt disallows the /search/ path where results are listed; the agent runs single, user-directed sessions with a pause between actions, which limits any larger-scale use.</p>
+
+<h2>7. Conclusion</h2>
+<p>CareScout turns a plain-English care home request into a validated, structured list by using the public CQC website as a person would, and saves every step for replay. On a 12-goal set it completed every goal and returned only valid homes, with every name, rating and report date correct, in about 18 steps, 56 seconds and US$0.70 per goal. Grading each home against the CQC API, rather than a fixed answer key, suits open-ended search goals and exposed several properties of the CQC data. Future work is to repeat each goal to measure variance, grow the goal set, and compare a cheaper model.</p>
+
+<h2>References</h2>
+<div class="refs">
+<ol>
+<li>Care Quality Commission, "Find care services." [Online]. Available: https://www.cqc.org.uk/care-services</li>
+<li>A. Fysal, "CareScout source code and evaluation results," 2026. [Online]. Available: https://github.com/AmaanFysal/care-scout-browseragent</li>
+<li>S. Yao <i>et al.</i>, "ReAct: Synergizing reasoning and acting in language models," in <i>Proc. ICLR</i>, 2023.</li>
+<li>N. Shinn <i>et al.</i>, "Reflexion: Language agents with verbal reinforcement learning," in <i>Proc. NeurIPS</i>, 2023.</li>
+<li>T. Shi <i>et al.</i>, "World of Bits: An open-domain platform for web-based agents," in <i>Proc. ICML</i>, 2017.</li>
+<li>S. Yao <i>et al.</i>, "WebShop: Towards scalable real-world web interaction with grounded language agents," in <i>Proc. NeurIPS</i>, 2022.</li>
+<li>X. Deng <i>et al.</i>, "Mind2Web: Towards a generalist agent for the web," in <i>Proc. NeurIPS Datasets and Benchmarks Track</i>, 2023.</li>
+<li>S. Zhou <i>et al.</i>, "WebArena: A realistic web environment for building autonomous agents," in <i>Proc. ICLR</i>, 2024.</li>
+<li>H. He <i>et al.</i>, "WebVoyager: Building an end-to-end web agent with large multimodal models," in <i>Proc. ACL</i>, 2024.</li>
+<li>T. Schick <i>et al.</i>, "Toolformer: Language models can teach themselves to use tools," in <i>Proc. NeurIPS</i>, 2023.</li>
+<li>Anthropic, "Tool use with Claude." [Online]. Available: https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview</li>
+<li>K. Greshake <i>et al.</i>, "Not what you've signed up for: Compromising real-world LLM-integrated applications with indirect prompt injection," in <i>Proc. ACM AISec</i>, 2023.</li>
+<li>Microsoft, "Playwright for Python." [Online]. Available: https://playwright.dev/python/</li>
+<li>Care Quality Commission, "CQC Syndication API." [Online]. Available: https://api-portal.service.cqc.org.uk/</li>
+</ol>
+</div>
+
+</div>
+</body>
+</html>

@@ -81,26 +81,33 @@ A task succeeds when it has enough valid homes and none invalid. Failures are gr
 
 ## Eval results
 
-A partial run on 2 December 2026, with `claude-opus-5-5` at medium effort and no
-screenshots sent to the model. Graded against the live CQC API.
+The full goal set (12 goals), run on 2 and 3 December 2026 with `claude-opus-5-5` at medium
+effort and no screenshots sent to the model. One run per goal, graded against the live CQC API.
 
-| Goal | Success | Valid / required | Field accuracy | Steps | Time |
-|---|---|---|---|---|---|
-| watford-5-good | yes | 5/5 | 100% | 16 | 43s |
-| reading-3-outstanding | yes | 3/3 | 100% | 15 | 48s |
-| leeds-10-good | stopped (API credits ran out) | 9/10 | 100% | 14 | 47s |
+| Goal | Success | Valid / required | Field accuracy | Steps | Time | Cost |
+|---|---|---|---|---|---|---|
+| watford-5-good | yes | 5/5 | 100% | 16 | 43s | $0.41 |
+| reading-3-outstanding | yes | 3/3 | 100% | 15 | 48s | $0.40 |
+| leeds-10-good | yes | 10/10 | 100% | 27 | 86s | $1.00 |
+| bristol-5-nursing | yes | 5/5 | 85% | 22 | 72s | $0.73 |
+| norwich-3-dementia | yes | 3/3 | 100% | 16 | 52s | $0.55 |
+| exeter-5-residential | yes | 5/5 | 100% | 17 | 53s | $0.56 |
+| york-3-good | yes | 3/3 | 100% | 12 | 39s | $0.31 |
+| brighton-5-outstanding-25 | yes | 5/5 | 100% | 16 | 48s | $0.42 |
+| leicester-10-good | yes | 10/10 | 100% | 22 | 59s | $1.82 |
+| luton-3-ri | yes | 3/3 | 100% | 19 | 47s | $0.93 |
+| cambridge-5-8mi | yes | 5/5 | 80% | 16 | 50s | $0.44 |
+| bath-5-nursing-dementia | yes | 5/5 | 100% | 23 | 80s | $0.80 |
 
-- **Graded goals:** 2 of 2 succeeded, with 100% field accuracy.
-- **Per goal:** an average of 15.5 steps and 45 seconds, about 420k input tokens (almost all
-  from the prompt cache) and 2.2k output tokens.
-- **Leeds:** stopped by an API error, not an agent failure. All 9 homes recorded before it
-  stopped are valid.
-- **Not run yet:** `bristol-5-nursing`, `norwich-3-dementia`, `exeter-5-residential`, `york-3-good`,
-  `brighton-5-outstanding-25`, `leicester-10-good`, `luton-3-ri`, `cambridge-5-8mi`,
-  `bath-5-nursing-dementia`.
+- **Tasks:** 12 of 12 succeeded. All 62 homes returned meet their goal's criteria.
+- **Fields:** 231 of 238 field checks pass (97%). Name, rating and report date are 100%
+  correct. The 7 misses are all distances in Bristol and Cambridge (see Known gaps).
+- **Per goal:** 18.4 steps and 56 seconds on average, about 514k input tokens (almost all
+  from the prompt cache) and 2.7k output tokens.
+- **Cost:** $8.36 for the set, $0.70 per goal on average ($0.31 to $1.82), at list prices.
 
-Outside the goal set, a Wandsworth run ("5 homes within 10 miles rated Good or Outstanding")
-also scored 5/5 with 100% field accuracy, in 15 steps and 41s.
+Costs are computed from each run's token usage. Outside the goal set, a Wandsworth run
+(5 homes within 10 miles, Good or Outstanding) also scored 5/5 with 100% field accuracy.
 
 ## Notes on the CQC API
 
@@ -121,10 +128,16 @@ Checked against live responses:
   nursing", and `name` holds "Nursing homes" or "Residential homes".
 - **One home, two listings:** a home can appear under two location IDs after a change of
   provider, with both registered and rated.
+- **Rating capitalisation:** `currentRatings` writes "Requires improvement" but
+  `asgRatings` writes "Requires Improvement". The grader normalises both to the site's form.
 
 ## Known gaps
 
 - **robots.txt:** CQC's robots.txt disallows `/search/`, which is where search results live.
   The agent runs one user-directed session at a time, with a 1.5s pause between actions.
-- **Distance centre:** the CQC centre point for distances isn't published, which is why the
-  0.5 mile tolerance exists.
+- **Distance centre:** the CQC centre point for distances isn't published, so the grader uses
+  the postcodes.io town centre with a 0.5 mile tolerance. In the four towns checked (Leeds,
+  Leicester, Bristol, Cambridge), the agent's distances fit one centre point to within 0.05
+  miles, so the agent reads them consistently. That point is 0.07 to 0.84 miles from the
+  postcodes.io centre: 0.59 in Bristol and 0.84 in Cambridge, which causes all 7 distance
+  misses.
